@@ -100,13 +100,22 @@ const mount = (data: typeof fixture, script = MANAGER) => {
     const field = walk(root).find((id) => nodes.get(id)?.type === "textfield");
     context.__dispatch(field, "edit", JSON.stringify({ text }));
   };
+  const tapIcon = (symbol: string) => {
+    const id = walk(root)
+      .filter((node) => nodes.get(node)?.props.tappable)
+      .findLast((node) => walk(node).some((inner) => nodes.get(inner)?.props.systemName === symbol));
+    if (!id) {
+      throw new Error(`nothing tappable shows the ${symbol} icon`);
+    }
+    context.__dispatch(id, "tap", "");
+  };
   const images = () =>
     walk(root)
       .map((id) => nodes.get(id))
       .filter((node) => node?.type === "image")
       .map((node) => String(node?.props.systemName ?? ""))
       .filter(Boolean);
-  return { visibleTexts, tap, type, images, setData };
+  return { visibleTexts, tap, tapIcon, type, images, setData };
 };
 
 // The example host's two sections as they first draw: the queue with its first card expanded, then the folded note.
@@ -359,6 +368,21 @@ test("a host's search button ends the sessions search row, and only on Sessions"
   expect(host.images()).not.toContain("book");
   host.tap("Sessions");
   expect(host.images()).toContain("book");
+});
+
+test("a host's search-row button swaps the sessions for its shelf, searched from the same row, and back again", () => {
+  const host = mount(fixture, TABS);
+  const header = host.visibleTexts().slice(0, 7);
+  host.tapIcon("bookmark");
+  const saved = host.visibleTexts();
+  expect(saved).toContain("Retry the flaky upload test");
+  expect(saved).not.toContain("NEEDS YOU");
+  expect(saved.slice(0, 7), "the header, its tallies and the tabs stay").toEqual(header);
+  host.type("ci image");
+  expect(host.visibleTexts()).not.toContain("Retry the flaky upload test");
+  expect(host.visibleTexts()).toContain("Pin the CI image");
+  host.tapIcon("bookmark");
+  expect(outline(host.visibleTexts())).toEqual(FULL_OUTLINE);
 });
 
 test("without pages the manager draws no tabs", () => {

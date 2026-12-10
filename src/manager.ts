@@ -32,6 +32,29 @@ export interface ManagerPage {
   view: () => View;
 }
 
+export interface ManagerShelf {
+  /**
+   * Names the shelf for the switch a host's search-row button calls.
+   */
+  id: string;
+  /**
+   * The search field's hint while the shelf shows.
+   */
+  placeholder: string;
+  /**
+   * Built each time the shelf opens, under the search row in place of the sessions; it gets what's typed there.
+   */
+  view: (query: () => string) => View;
+}
+
+/**
+ * What a host's search-row buttons get: which shelf shows now, and a switch that opens one or goes back to the sessions.
+ */
+export interface ShelfSwitch {
+  readonly shown: () => string | undefined;
+  readonly toggle: (id: string) => void;
+}
+
 export interface ManagerOptions {
   /**
    * Drawn in place of the Manager icon and title, beside the tallies: where a host puts its own tabs.
@@ -59,9 +82,15 @@ export interface ManagerOptions {
    */
   page?: string;
   /**
-   * Built at the end of the sessions search row each time it's shown: where a host puts buttons of its own.
+   * Built at the end of the sessions search row each time it's shown: where a host puts buttons of its own. A button
+   * can open one of the host's `shelves` with the switch it's given.
    */
-  searchTrailing?: () => View;
+  searchTrailing?: (shelf: ShelfSwitch) => View;
+  /**
+   * Views of the host's own that a search-row button swaps in for the sessions, under the same search row (its goals
+   * beside its tasks, say). The header and its tallies stay; the button again goes back.
+   */
+  shelves?: ManagerShelf[];
 }
 
 const SESSIONS = "sessions";
@@ -77,6 +106,7 @@ export const manager = ({
   pages = [],
   page: start,
   searchTrailing,
+  shelves = [],
 }: ManagerOptions = {}) => {
   const [query, setQuery] = signal("");
   const [page, setPage] = signal(pages.find((item) => item.id === start)?.id ?? SESSIONS);
@@ -84,6 +114,14 @@ export const manager = ({
   const showPage = (id: string) => {
     setQuery("");
     setPage(id);
+  };
+  const [shelf, setShelf] = signal<string | undefined>(undefined);
+  const shelfSwitch: ShelfSwitch = {
+    shown: shelf,
+    toggle: (id) => {
+      setQuery("");
+      setShelf(shelf() === id ? undefined : id);
+    },
   };
   const [collapsed, setCollapsed] = signal<Section[]>(["ended"]);
 
@@ -156,11 +194,14 @@ export const manager = ({
     }
   };
 
-  const sessions = () =>
+  const searchRow = (placeholder: string) =>
+    searchTrailing
+      ? HStack({ spacing: 4 }, [searchField(placeholder, setQuery), searchTrailing(shelfSwitch)])
+      : searchField(placeholder, setQuery);
+
+  const sessionsList = () =>
     VStack({ spacing: 4 }, [
-      searchTrailing
-        ? HStack({ spacing: 4 }, [searchField("Search sessions…", setQuery), searchTrailing()])
-        : searchField("Search sessions…", setQuery),
+      searchRow("Search sessions…"),
 
       VStack({ spacing: 4 }, [
         ...added.map(({ view }) => view()),
@@ -180,6 +221,15 @@ export const manager = ({
         .color("tertiary")
         .paddingHorizontal(10)
         .paddingTop(10),
+    ]);
+
+  // Keyed by shelf, so opening one builds it fresh with an empty search, and going back rebuilds the sessions.
+  const sessions = () =>
+    VStack({ spacing: 4 }, [
+      ForEach({ items: () => [shelves.find((item) => item.id === shelf())?.id ?? SESSIONS], key: (id) => id }, (id) => {
+        const open = shelves.find((item) => item.id === id());
+        return open ? VStack({ spacing: 4 }, [searchRow(open.placeholder), open.view(query)]) : sessionsList();
+      }),
     ]);
 
   return VStack({ spacing: 8 }, [

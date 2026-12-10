@@ -1,5 +1,5 @@
 /*
- * cmux Manager · v0.5.2 (1)
+ * cmux Manager · v0.6.0 (1)
  * Every coding agent in cmux, sorted by what needs you.
  *
  *   NEEDS YOU   waiting on input, or a finished turn you haven't looked at
@@ -267,13 +267,22 @@ var manager = ({
   exclude,
   pages = [],
   page: start,
-  searchTrailing
+  searchTrailing,
+  shelves = []
 } = {}) => {
   const [query, setQuery] = signal("");
   const [page, setPage] = signal(pages.find((item) => item.id === start)?.id ?? SESSIONS);
   const showPage = (id) => {
     setQuery("");
     setPage(id);
+  };
+  const [shelf, setShelf] = signal(undefined);
+  const shelfSwitch = {
+    shown: shelf,
+    toggle: (id) => {
+      setQuery("");
+      setShelf(shelf() === id ? undefined : id);
+    }
   };
   const [collapsed, setCollapsed] = signal(["ended"]);
   const toggleSection = (section) => setCollapsed(collapsed().includes(section) ? collapsed().filter((name) => name !== section) : [...collapsed(), section]);
@@ -324,8 +333,9 @@ var manager = ({
         return subagentRow(entry);
     }
   };
-  const sessions = () => VStack({ spacing: 4 }, [
-    searchTrailing ? HStack({ spacing: 4 }, [searchField("Search sessions…", setQuery), searchTrailing()]) : searchField("Search sessions…", setQuery),
+  const searchRow = (placeholder) => searchTrailing ? HStack({ spacing: 4 }, [searchField(placeholder, setQuery), searchTrailing(shelfSwitch)]) : searchField(placeholder, setQuery);
+  const sessionsList = () => VStack({ spacing: 4 }, [
+    searchRow("Search sessions…"),
     VStack({ spacing: 4 }, [
       ...added.map(({ view }) => view()),
       ForEach({ items: entries, key: (entry) => entry.key }, row)
@@ -339,6 +349,12 @@ var manager = ({
       }
       return "No agents running in cmux.";
     }).font(11).color("tertiary").paddingHorizontal(10).paddingTop(10)
+  ]);
+  const sessions = () => VStack({ spacing: 4 }, [
+    ForEach({ items: () => [shelves.find((item) => item.id === shelf())?.id ?? SESSIONS], key: (id) => id }, (id) => {
+      const open = shelves.find((item) => item.id === id());
+      return open ? VStack({ spacing: 4 }, [searchRow(open.placeholder), open.view(query)]) : sessionsList();
+    })
   ]);
   return VStack({ spacing: 8 }, [
     HStack({ spacing: 8 }, [
