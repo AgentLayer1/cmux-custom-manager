@@ -87,6 +87,11 @@ export interface ManagerOptions {
    */
   searchTrailing?: (shelf: ShelfSwitch) => View;
   /**
+   * The sessions search field's hint; "Search sessions…" when absent. A row of the host's buttons leaves the field
+   * narrow, so a shorter one keeps it whole.
+   */
+  searchPlaceholder?: string;
+  /**
    * Views of the host's own that a search-row button swaps in for the sessions, under the same search row (its goals
    * beside its tasks, say). The header and its tallies stay; the button again goes back.
    */
@@ -107,15 +112,18 @@ export const manager = ({
   page: start,
   searchTrailing,
   shelves = [],
+  searchPlaceholder = "Search sessions…",
 }: ManagerOptions = {}) => {
   const [query, setQuery] = signal("");
   const [page, setPage] = signal(pages.find((item) => item.id === start)?.id ?? SESSIONS);
-  // The search box is rebuilt empty on coming back to Sessions, so the query starts over with it.
+  const [shelf, setShelf] = signal<string | undefined>(undefined);
+  // The search box is rebuilt empty on coming back to Sessions, so the query starts over with it, and a shelf left
+  // open closes: the Sessions tab shows the sessions.
   const showPage = (id: string) => {
     setQuery("");
+    setShelf(undefined);
     setPage(id);
   };
-  const [shelf, setShelf] = signal<string | undefined>(undefined);
   const shelfSwitch: ShelfSwitch = {
     shown: shelf,
     toggle: (id) => {
@@ -201,7 +209,7 @@ export const manager = ({
 
   const sessionsList = () =>
     VStack({ spacing: 4 }, [
-      searchRow("Search sessions…"),
+      searchRow(searchPlaceholder),
 
       VStack({ spacing: 4 }, [
         ...added.map(({ view }) => view()),

@@ -385,6 +385,15 @@ test("a host's search-row button swaps the sessions for its shelf, searched from
   expect(outline(host.visibleTexts())).toEqual(FULL_OUTLINE);
 });
 
+test("the Sessions tab closes a shelf left open", () => {
+  const host = mount(fixture, TABS);
+  host.tapIcon("bookmark");
+  expect(host.visibleTexts()).toContain("Retry the flaky upload test");
+  host.tap("Notes");
+  host.tap("Sessions");
+  expect(outline(host.visibleTexts())).toEqual(FULL_OUTLINE);
+});
+
 test("without pages the manager draws no tabs", () => {
   expect(mount(fixture).visibleTexts()).not.toContain("Sessions");
 });
