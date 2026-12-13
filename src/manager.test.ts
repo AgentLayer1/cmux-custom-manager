@@ -14,6 +14,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MANAGER = readFileSync(join(ROOT, "dist", "manager.js"), "utf8");
 const HOST = await bundle("examples/host.ts");
 const TABS = await bundle("examples/tabs.ts");
+const PINNED = await bundle("examples/pinned.ts");
 
 type Op =
   | { op: "create"; id: string; type: string }
@@ -258,6 +259,15 @@ test("a host's sections sit above Needs you in order, with their own icons, coun
   expect(host.images()).toEqual(expect.arrayContaining(["tray.full.fill", "note.text"]));
   host.tap("NOTES");
   expect(host.visibleTexts(), "a content section shows its own view once opened").toContain("Ship the beta on Friday");
+});
+
+test("a pinned section stays open: no chevron, a folded start ignored, and a tapped header does nothing", () => {
+  const host = mount(fixture, PINNED);
+  expect(host.visibleTexts()).toEqual(expect.arrayContaining(["HOME", "Always here"]));
+  expect(() => host.tap("HOME"), "its header takes no tap").toThrow("nothing tappable");
+  expect(host.images().filter((symbol) => symbol.startsWith("chevron.")), "only the manager's own sections have one").toHaveLength(
+    host.visibleTexts().filter((text) => ["NEEDS YOU", "RUNNING", "RECENT", "IDLE", "ENDED"].includes(text)).length,
+  );
 });
 
 test("a section's fold follows its getter as data arrives, until its header is tapped", () => {

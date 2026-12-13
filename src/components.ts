@@ -125,9 +125,10 @@ export const sectionHeader = (
   count: () => number,
   folded: () => boolean,
   onTap: () => void,
+  pinned = false,
 ) => {
   const { label, color, icon } = lookOf(section);
-  return HStack({ spacing: 5 }, [
+  const row = HStack({ spacing: 5 }, [
     Image(icon).font(9).color(color).frame({ width: 12 }),
     Text(label).font(10).weight("bold").color("secondary"),
     Text(() => String(count()))
@@ -135,18 +136,21 @@ export const sectionHeader = (
       .monospaced()
       .color("tertiary"),
     Spacer(),
-    Image(() => (folded() ? "chevron.right" : "chevron.down"))
-      .font(9)
-      .weight("semibold")
-      .color("tertiary"),
+    ...(pinned
+      ? []
+      : [
+          Image(() => (folded() ? "chevron.right" : "chevron.down"))
+            .font(9)
+            .weight("semibold")
+            .color("tertiary"),
+        ]),
   ])
     .paddingLeading(7)
     .paddingTrailing(10)
     .paddingTop(10)
     .paddingBottom(2)
-    .frame({ maxWidth: "infinity" })
-    .cursor("pointer")
-    .onTap(onTap);
+    .frame({ maxWidth: "infinity" });
+  return pinned ? row : row.cursor("pointer").onTap(onTap);
 };
 
 /**

@@ -1,5 +1,5 @@
 /*
- * cmux Manager · v0.6.1 (1)
+ * cmux Manager · v0.7.0 (1)
  * Every coding agent in cmux, sorted by what needs you.
  *
  *   NEEDS YOU   waiting on input, or a finished turn you haven't looked at
@@ -156,15 +156,18 @@ var searchField = (placeholder, onEdit) => HStack([
   ]).paddingHorizontal(9).paddingVertical(6).background("#7f7f7f24").cornerRadius(8).frame({ maxWidth: "infinity" })
 ]);
 var lookOf = (section) => typeof section === "string" ? SECTIONS[section] : section;
-var sectionHeader = (section, count, folded, onTap) => {
+var sectionHeader = (section, count, folded, onTap, pinned = false) => {
   const { label, color, icon } = lookOf(section);
-  return HStack({ spacing: 5 }, [
+  const row = HStack({ spacing: 5 }, [
     Image(icon).font(9).color(color).frame({ width: 12 }),
     Text(label).font(10).weight("bold").color("secondary"),
     Text(() => String(count())).font(10).monospaced().color("tertiary"),
     Spacer(),
-    Image(() => folded() ? "chevron.right" : "chevron.down").font(9).weight("semibold").color("tertiary")
-  ]).paddingLeading(7).paddingTrailing(10).paddingTop(10).paddingBottom(2).frame({ maxWidth: "infinity" }).cursor("pointer").onTap(onTap);
+    ...pinned ? [] : [
+      Image(() => folded() ? "chevron.right" : "chevron.down").font(9).weight("semibold").color("tertiary")
+    ]
+  ]).paddingLeading(7).paddingTrailing(10).paddingTop(10).paddingBottom(2).frame({ maxWidth: "infinity" });
+  return pinned ? row : row.cursor("pointer").onTap(onTap);
 };
 var cardRow = (card) => VStack({ spacing: 4 }, [
   HStack({ spacing: 8, alignment: "top" }, [
@@ -249,10 +252,10 @@ var cardList = (section, query) => {
 var hostSection = (section, query) => {
   const [tapped, setTapped] = signal(null);
   const given = section.folded;
-  const folded = () => tapped() ?? (typeof given === "function" ? given() : given ?? false);
+  const folded = () => !section.pinned && (tapped() ?? (typeof given === "function" ? given() : given ?? false));
   const { shown, count, view: body } = "content" in section ? { shown: () => [], count: section.count, view: section.content } : cardList(section, query);
   const view = () => when(() => count() > 0, () => VStack({ spacing: 4 }, [
-    sectionHeader(section, count, folded, () => setTapped(!folded())),
+    sectionHeader(section, count, folded, () => setTapped(!folded()), section.pinned === true),
     when(() => !folded(), body)
   ]));
   return { look: section, count, cards: shown, view };
