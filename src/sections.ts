@@ -64,6 +64,11 @@ interface SectionCards {
    * Whether the first card starts expanded, with the next one opening when it leaves. True unless set false.
    */
   expandFirst?: boolean;
+  /**
+   * The host's own view, pinned under the header above the cards: always shown, folded or not, never counted, and
+   * enough to show the section with no cards.
+   */
+  lead?: () => View;
 }
 
 interface SectionContent {
@@ -201,12 +206,14 @@ export const hostSection = (section: HostSection, query: () => string) => {
   const folded = () => !section.pinned && (tapped() ?? (typeof given === "function" ? given() : (given ?? false)));
   const { shown, count, view: body } =
     "content" in section ? { shown: () => [], count: section.count, view: section.content } : cardList(section, query);
+  const lead = "lead" in section ? section.lead : undefined;
   const view = () =>
     when(
-      () => count() > 0,
+      () => count() > 0 || lead !== undefined,
       () =>
         VStack({ spacing: 4 }, [
           sectionHeader(section, count, folded, () => setTapped(!folded()), section.pinned === true),
+          ...(lead ? [lead()] : []),
           when(() => !folded(), body),
         ]),
     );

@@ -265,9 +265,19 @@ test("a pinned section stays open: no chevron, a folded start ignored, and a tap
   const host = mount(fixture, PINNED);
   expect(host.visibleTexts()).toEqual(expect.arrayContaining(["HOME", "Always here"]));
   expect(() => host.tap("HOME"), "its header takes no tap").toThrow("nothing tappable");
-  expect(host.images().filter((symbol) => symbol.startsWith("chevron.")), "only the manager's own sections have one").toHaveLength(
-    host.visibleTexts().filter((text) => ["NEEDS YOU", "RUNNING", "RECENT", "IDLE", "ENDED"].includes(text)).length,
+  expect(host.images().filter((symbol) => symbol.startsWith("chevron.")), "every section but the pinned one has one").toHaveLength(
+    host.visibleTexts().filter((text) => ["INBOX", "NEEDS YOU", "RUNNING", "RECENT", "IDLE", "ENDED"].includes(text)).length,
   );
+});
+
+test("a card section's lead shows under its header while its cards are folded, and isn't counted", () => {
+  const host = mount(fixture, PINNED);
+  const texts = host.visibleTexts();
+  const at = texts.indexOf("INBOX");
+  expect(texts.slice(at, at + 3)).toEqual(["INBOX", "1", "Pinned on top"]);
+  expect(texts).not.toContain("A folded card");
+  host.tap("INBOX");
+  expect(host.visibleTexts()).toEqual(expect.arrayContaining(["Pinned on top", "A folded card"]));
 });
 
 test("a section's fold follows its getter as data arrives, until its header is tapped", () => {

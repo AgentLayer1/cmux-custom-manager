@@ -1,5 +1,5 @@
 /*
- * cmux Manager · v0.7.0 (1)
+ * cmux Manager · v0.7.1 (1)
  * Every coding agent in cmux, sorted by what needs you.
  *
  *   NEEDS YOU   waiting on input, or a finished turn you haven't looked at
@@ -254,8 +254,10 @@ var hostSection = (section, query) => {
   const given = section.folded;
   const folded = () => !section.pinned && (tapped() ?? (typeof given === "function" ? given() : given ?? false));
   const { shown, count, view: body } = "content" in section ? { shown: () => [], count: section.count, view: section.content } : cardList(section, query);
-  const view = () => when(() => count() > 0, () => VStack({ spacing: 4 }, [
+  const lead = "lead" in section ? section.lead : undefined;
+  const view = () => when(() => count() > 0 || lead !== undefined, () => VStack({ spacing: 4 }, [
     sectionHeader(section, count, folded, () => setTapped(!folded()), section.pinned === true),
+    ...lead ? [lead()] : [],
     when(() => !folded(), body)
   ]));
   return { look: section, count, cards: shown, view };
