@@ -26,6 +26,13 @@ const app = () =>
           lead: () => Text("Pinned on top").font(12),
           cards: () => [{ key: "one", title: "A folded card" }],
         },
+        {
+          label: "EMPTY",
+          icon: "tray",
+          color: "#8E8E93",
+          lead: () => Text("Nothing below").font(12),
+          cards: () => [],
+        },
       ],
     }),
     Spacer(),

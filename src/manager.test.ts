@@ -280,6 +280,16 @@ test("a card section's lead shows under its header while its cards are folded, a
   expect(host.visibleTexts()).toEqual(expect.arrayContaining(["Pinned on top", "A folded card"]));
 });
 
+test("a section with nothing in it shows no chevron and ignores a tap", () => {
+  const host = mount(fixture, PINNED);
+  const texts = host.visibleTexts();
+  expect(texts.slice(texts.indexOf("EMPTY"), texts.indexOf("EMPTY") + 3)).toEqual(["EMPTY", "0", "Nothing below"]);
+  const chevrons = host.images().filter((symbol) => symbol.startsWith("chevron.")).length;
+  host.tap("EMPTY");
+  expect(host.images().filter((symbol) => symbol.startsWith("chevron.")), "still none of its own after a tap").toHaveLength(chevrons);
+  expect(host.visibleTexts()).toContain("Nothing below");
+});
+
 test("a section's fold follows its getter as data arrives, until its header is tapped", () => {
   const host = mount({ ...fixture, workspaces: [] }, HOST);
   host.tap("Agents");

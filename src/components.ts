@@ -136,13 +136,16 @@ export const sectionHeader = (
       .monospaced()
       .color("tertiary"),
     Spacer(),
+    // A section with nothing in it has nothing to fold, so it shows no chevron and ignores a tap.
     ...(pinned
       ? []
       : [
-          Image(() => (folded() ? "chevron.right" : "chevron.down"))
-            .font(9)
-            .weight("semibold")
-            .color("tertiary"),
+          ForEach({ items: () => (count() > 0 ? ["chevron"] : []), key: (name) => name }, () =>
+            Image(() => (folded() ? "chevron.right" : "chevron.down"))
+              .font(9)
+              .weight("semibold")
+              .color("tertiary"),
+          ),
         ]),
   ])
     .paddingLeading(7)
@@ -150,7 +153,13 @@ export const sectionHeader = (
     .paddingTop(10)
     .paddingBottom(2)
     .frame({ maxWidth: "infinity" });
-  return pinned ? row : row.cursor("pointer").onTap(onTap);
+  return pinned
+    ? row
+    : row.cursor("pointer").onTap(() => {
+        if (count() > 0) {
+          onTap();
+        }
+      });
 };
 
 /**

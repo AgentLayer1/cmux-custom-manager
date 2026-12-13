@@ -1,5 +1,5 @@
 /*
- * cmux Manager · v0.7.1 (1)
+ * cmux Manager · v0.7.2 (1)
  * Every coding agent in cmux, sorted by what needs you.
  *
  *   NEEDS YOU   waiting on input, or a finished turn you haven't looked at
@@ -164,10 +164,14 @@ var sectionHeader = (section, count, folded, onTap, pinned = false) => {
     Text(() => String(count())).font(10).monospaced().color("tertiary"),
     Spacer(),
     ...pinned ? [] : [
-      Image(() => folded() ? "chevron.right" : "chevron.down").font(9).weight("semibold").color("tertiary")
+      ForEach({ items: () => count() > 0 ? ["chevron"] : [], key: (name) => name }, () => Image(() => folded() ? "chevron.right" : "chevron.down").font(9).weight("semibold").color("tertiary"))
     ]
   ]).paddingLeading(7).paddingTrailing(10).paddingTop(10).paddingBottom(2).frame({ maxWidth: "infinity" });
-  return pinned ? row : row.cursor("pointer").onTap(onTap);
+  return pinned ? row : row.cursor("pointer").onTap(() => {
+    if (count() > 0) {
+      onTap();
+    }
+  });
 };
 var cardRow = (card) => VStack({ spacing: 4 }, [
   HStack({ spacing: 8, alignment: "top" }, [
