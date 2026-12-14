@@ -89,6 +89,56 @@ export const badge = (item: () => Badge) =>
     .cornerRadius(5)
     .fixedSize(() => (item().flexible ? null : "horizontal"));
 
+/**
+ * One choice in a section's filter: a kind of card as its badge reads, and how many there are.
+ */
+export interface FilterChoice {
+  key: string;
+  text: string;
+  /**
+   * `#RRGGBB`, as the badge's.
+   */
+  color: string;
+  icon: string;
+  /**
+   * None on a chip that isn't a kind, such as Clear.
+   */
+  count?: number;
+}
+
+// A kind's chip wears its badge, filled while it's picked; its icon and count are fixed for its key, so read once.
+export const filterChip = (item: () => FilterChoice, picked: () => boolean, onTap: () => void) =>
+  HStack({ spacing: 3 }, [
+    ...(item().icon
+      ? [
+          Image(() => item().icon)
+            .font(8)
+            .color(() => item().color),
+        ]
+      : []),
+    Text(() => item().text)
+      .font(10)
+      .weight("medium")
+      .color(() => (picked() ? "primary" : "secondary"))
+      .lineLimit(1),
+    ...(item().count === undefined
+      ? []
+      : [
+          Text(() => String(item().count ?? ""))
+            .font(10)
+            .monospaced()
+            .color("tertiary"),
+        ]),
+  ])
+    .paddingHorizontal(6)
+    .paddingVertical(2)
+    .background(() => `${item().color}${picked() ? "40" : "1a"}`)
+    .cornerRadius(5)
+    .hoverBackground(`${item().color}40`)
+    .cursor("pointer")
+    .fixedSize("horizontal")
+    .onTap(onTap);
+
 export const chip = (label: Binding<string>, active: () => boolean, onTap: () => void) =>
   Text(label)
     .font(11)

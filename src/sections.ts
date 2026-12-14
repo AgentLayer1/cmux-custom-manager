@@ -1,4 +1,4 @@
-import { badge, CARD_TINT, chevron, sectionHeader } from "./components.ts";
+import { badge, CARD_TINT, chevron, type FilterChoice, filterChip, sectionHeader } from "./components.ts";
 
 export interface CardBadge {
   text: string;
@@ -64,6 +64,11 @@ interface SectionCards {
    * Whether the first card starts expanded, with the next one opening when it leaves. True unless set false.
    */
   expandFirst?: boolean;
+  /**
+   * Chips over the open section, one per kind of card (its first badge), to narrow it to the kinds picked; none picked
+   * shows all. Drawn only while there are two kinds or more.
+   */
+  filters?: boolean;
   /**
    * The host's own view, pinned under the header above the cards: always shown, folded or not, never counted, and
    * enough to show the section with no cards.
@@ -169,11 +174,68 @@ const sectionCard = (card: () => SectionCard, color: string, expanded: () => boo
 // A card the operator closed by hand stays closed until they open another.
 const CLOSED = "";
 
+const kindOf = (card: SectionCard): string => card.badges?.[0]?.text ?? "";
+
+// The kinds among the cards, most cards first, so the same cards draw the same chips.
+const kindsOf = (cards: readonly SectionCard[]): FilterChoice[] =>
+  Object.values(
+    cards.reduce<Record<string, FilterChoice>>((kinds, card) => {
+      const first = card.badges?.[0];
+      if (!first) {
+        return kinds;
+      }
+      const seen = kinds[first.text];
+      const choice = seen ?? { key: `kind:${first.text}`, text: first.text, color: first.color, icon: first.icon ?? "", count: 0 };
+      return { ...kinds, [first.text]: { ...choice, count: (choice.count ?? 0) + 1 } };
+    }, {}),
+  ).toSorted((left, right) => (right.count ?? 0) - (left.count ?? 0) || left.text.localeCompare(right.text));
+
+const CLEAR: FilterChoice = { key: "clear", text: "Clear", color: "#7f7f7f", icon: "xmark" };
+
+// The runtime has no wrapping layout, so chips are packed into rows by an estimate of their width: about 6pt a character
+// at 10pt, and a chip's padding, icon and gap besides.
+const ROW_WIDTH = 240;
+const widthOf = (choice: FilterChoice) => (choice.text.length + String(choice.count ?? "").length) * 6 + 30;
+const rowsOf = (choices: readonly FilterChoice[]): FilterChoice[][] =>
+  choices.reduce<FilterChoice[][]>((rows, choice) => {
+    const last = rows.at(-1);
+    const used = (last ?? []).reduce((sum, item) => sum + widthOf(item), 0);
+    return last && used + widthOf(choice) <= ROW_WIDTH ? [...rows.slice(0, -1), [...last, choice]] : [...rows, [choice]];
+  }, []);
+
 const cardList = (section: SectionHead & SectionCards, query: () => string) => {
-  const shown = computed(() => {
+  const matched = computed(() => {
     const tokens = tokensOf(query());
     return section.cards().filter((card) => matches(card, tokens));
   });
+  const kinds = computed(() => (section.filters ? kindsOf(matched()) : []));
+  const [kindsPicked, setKindsPicked] = signal<readonly string[]>([]);
+  // A kind picked that has since gone narrows nothing.
+  const active = computed(() => kindsPicked().filter((text) => kinds().some((kind) => kind.text === text)));
+  const shown = computed(() => {
+    const on = active();
+    return on.length ? matched().filter((card) => on.includes(kindOf(card))) : matched();
+  });
+  const toggle = (text: string) =>
+    setKindsPicked(active().includes(text) ? active().filter((item) => item !== text) : [...active(), text]);
+  const filterRows = computed(() => rowsOf(active().length ? [...kinds(), CLEAR] : kinds()));
+  const filterView = () =>
+    when(
+      () => kinds().length > 1,
+      () =>
+        VStack({ spacing: 4, alignment: "leading" }, [
+          ForEach({ items: () => filterRows().map((row, index) => ({ key: String(index), row })), key: (row) => row.key }, (row) =>
+            HStack({ spacing: 4 }, [
+              ForEach({ items: () => row().row, key: (choice) => choice.key }, (choice) =>
+                choice().key === CLEAR.key
+                  ? filterChip(choice, () => false, () => setKindsPicked([]))
+                  : filterChip(choice, () => active().includes(choice().text), () => toggle(choice().text)),
+              ),
+              Spacer({ minLength: 0 }),
+            ]),
+          ),
+        ]),
+    );
   // null until the operator picks a card; then the key they picked, or CLOSED.
   const [picked, setPicked] = signal<string | null>(null);
   const openKey = computed(() => {
@@ -189,6 +251,7 @@ const cardList = (section: SectionHead & SectionCards, query: () => string) => {
   });
   const view = () =>
     VStack({ spacing: 4 }, [
+      filterView(),
       ForEach({ items: shown, key: (card) => card.key }, (card) =>
         sectionCard(
           card,
@@ -198,7 +261,7 @@ const cardList = (section: SectionHead & SectionCards, query: () => string) => {
         ),
       ),
     ]);
-  return { shown, count: section.count ?? (() => shown().length), view };
+  return { shown, count: section.count ?? (() => matched().length), view };
 };
 
 /**

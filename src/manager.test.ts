@@ -15,6 +15,7 @@ const MANAGER = readFileSync(join(ROOT, "dist", "manager.js"), "utf8");
 const HOST = await bundle("examples/host.ts");
 const TABS = await bundle("examples/tabs.ts");
 const PINNED = await bundle("examples/pinned.ts");
+const FILTERS = await bundle("examples/filters.ts");
 
 type Op =
   | { op: "create"; id: string; type: string }
@@ -97,6 +98,16 @@ const mount = (data: typeof fixture, script = MANAGER) => {
     context.__dispatch(id, "tap", "");
     return actions.at(-1);
   };
+  // The first tappable showing it, where a later card wears the same text as a badge (a filter's chip, say).
+  const tapFirst = (text: string) => {
+    const id = walk(root)
+      .filter((node) => nodes.get(node)?.props.tappable)
+      .find((node) => walk(node).some((inner) => nodes.get(inner)?.props.text === text));
+    if (!id) {
+      throw new Error(`nothing tappable shows "${text}"`);
+    }
+    context.__dispatch(id, "tap", "");
+  };
   const type = (text: string) => {
     const field = walk(root).find((id) => nodes.get(id)?.type === "textfield");
     context.__dispatch(field, "edit", JSON.stringify({ text }));
@@ -116,7 +127,7 @@ const mount = (data: typeof fixture, script = MANAGER) => {
       .filter((node) => node?.type === "image")
       .map((node) => String(node?.props.systemName ?? ""))
       .filter(Boolean);
-  return { visibleTexts, tap, tapIcon, type, images, setData };
+  return { visibleTexts, tap, tapFirst, tapIcon, type, images, setData };
 };
 
 // The example host's two sections as they first draw: the queue with its first card expanded, then the folded note.
@@ -278,6 +289,46 @@ test("a card section's lead shows under its header while its cards are folded, a
   expect(texts).not.toContain("A folded card");
   host.tap("INBOX");
   expect(host.visibleTexts()).toEqual(expect.arrayContaining(["Pinned on top", "A folded card"]));
+});
+
+test("a filtering section's chips show only while it's open: one per kind, most cards first, with counts", () => {
+  const host = mount(fixture, FILTERS);
+  expect(host.visibleTexts(), "folded, no chips").not.toContain("reviews");
+  host.tap("INBOX");
+  const texts = host.visibleTexts();
+  const at = texts.indexOf("reviews");
+  expect(texts.slice(at, at + 6)).toEqual(["reviews", "2", "ci", "1", "Note", "1"]);
+  expect(texts.slice(texts.indexOf("INBOX"), texts.indexOf("INBOX") + 2), "the header counts every card").toEqual(["INBOX", "4"]);
+});
+
+test("picking chips narrows the cards to their kinds, a second tap unpicks, and Clear shows all again", () => {
+  const host = mount(fixture, FILTERS);
+  host.tap("INBOX");
+  host.tapFirst("reviews");
+  expect(host.visibleTexts()).toEqual(expect.arrayContaining(["Review the export button", "Review the rate limiter"]));
+  expect(host.visibleTexts()).not.toContain("CI failing on the footer");
+  host.tapFirst("ci");
+  expect(host.visibleTexts(), "a second kind adds its cards").toContain("CI failing on the footer");
+  expect(host.visibleTexts()).not.toContain("A flaky test pattern");
+  host.tapFirst("reviews");
+  expect(host.visibleTexts()).not.toContain("Review the export button");
+  expect(host.visibleTexts()).toContain("CI failing on the footer");
+  host.tap("Clear");
+  expect(host.visibleTexts()).toEqual(expect.arrayContaining(["Review the export button", "CI failing on the footer", "A flaky test pattern"]));
+  expect(host.visibleTexts(), "nothing picked, no Clear").not.toContain("Clear");
+});
+
+test("the chips count what the search leaves, and a section of one kind shows none", () => {
+  const host = mount(fixture, FILTERS);
+  host.tap("INBOX");
+  host.type("export");
+  expect(host.visibleTexts(), "one kind left, nothing to filter").not.toContain("Note");
+  host.type("footer flaky");
+  expect(host.visibleTexts(), "no card matches both words").not.toContain("ci");
+  host.type("");
+  const texts = host.visibleTexts();
+  const quiet = texts.slice(texts.indexOf("QUIET"));
+  expect(quiet.filter((text) => text === "ideas"), "QUIET's two cards wear their badge, and no chip doubles it").toHaveLength(2);
 });
 
 test("a section with nothing in it shows no chevron and ignores a tap", () => {
