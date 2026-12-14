@@ -1,5 +1,5 @@
 /*
- * cmux Manager · v0.7.3 (1)
+ * cmux Manager · v0.7.4 (1)
  * Every coding agent in cmux, sorted by what needs you.
  *
  *   NEEDS YOU   waiting on input, or a finished turn you haven't looked at
@@ -156,6 +156,7 @@ var searchField = (placeholder, onEdit) => HStack([
   ]).paddingHorizontal(9).paddingVertical(6).background("#7f7f7f24").cornerRadius(8).frame({ maxWidth: "infinity" })
 ]);
 var lookOf = (section) => typeof section === "string" ? SECTIONS[section] : section;
+var chevron = (open) => Image(() => open() ? "chevron.down" : "chevron.right").font(9).weight("semibold").color("tertiary");
 var sectionHeader = (section, count, folded, onTap, pinned = false) => {
   const { label, color, icon } = lookOf(section);
   const row = HStack({ spacing: 5 }, [
@@ -164,7 +165,7 @@ var sectionHeader = (section, count, folded, onTap, pinned = false) => {
     Text(() => String(count())).font(10).monospaced().color("tertiary"),
     Spacer(),
     ...pinned ? [] : [
-      ForEach({ items: () => count() > 0 ? ["chevron"] : [], key: (name) => name }, () => Image(() => folded() ? "chevron.right" : "chevron.down").font(9).weight("semibold").color("tertiary"))
+      ForEach({ items: () => count() > 0 ? ["chevron"] : [], key: (name) => name }, () => chevron(() => !folded()))
     ]
   ]).paddingLeading(7).paddingTrailing(10).paddingTop(10).paddingBottom(2).frame({ maxWidth: "infinity" });
   return pinned ? row : row.cursor("pointer").onTap(() => {
@@ -212,7 +213,7 @@ var sectionCard = (card, color, expanded, onToggle) => VStack({ spacing: 4, alig
       Text(() => card().title).font(13).weight("semibold").lineLimit(2).truncation("tail"),
       Spacer({ minLength: 4 }),
       Text(() => card().span ?? "").font(10).monospaced().color("tertiary").fixedSize().paddingTop(2),
-      when(() => Boolean(card().body), () => Image(() => expanded() ? "chevron.down" : "chevron.right").font(9).weight("semibold").color("tertiary").paddingTop(3))
+      when(() => Boolean(card().body), () => chevron(expanded).paddingTop(3))
     ]),
     HStack({ spacing: 4 }, [
       ForEach({

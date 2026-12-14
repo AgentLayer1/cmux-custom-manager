@@ -120,6 +120,15 @@ export const searchField = (placeholder: string, onEdit: (text: string) => void)
 const lookOf = (section: Section | SectionLook): SectionLook =>
   typeof section === "string" ? SECTIONS[section] : section;
 
+/**
+ * Whether what it heads is open: right while closed, down while open.
+ */
+export const chevron = (open: () => boolean) =>
+  Image(() => (open() ? "chevron.down" : "chevron.right"))
+    .font(9)
+    .weight("semibold")
+    .color("tertiary");
+
 export const sectionHeader = (
   section: Section | SectionLook,
   count: () => number,
@@ -141,10 +150,7 @@ export const sectionHeader = (
       ? []
       : [
           ForEach({ items: () => (count() > 0 ? ["chevron"] : []), key: (name) => name }, () =>
-            Image(() => (folded() ? "chevron.right" : "chevron.down"))
-              .font(9)
-              .weight("semibold")
-              .color("tertiary"),
+            chevron(() => !folded()),
           ),
         ]),
   ])

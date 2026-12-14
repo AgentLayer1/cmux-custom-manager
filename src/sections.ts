@@ -1,4 +1,4 @@
-import { badge, CARD_TINT, sectionHeader } from "./components.ts";
+import { badge, CARD_TINT, chevron, sectionHeader } from "./components.ts";
 
 export interface CardBadge {
   text: string;
@@ -118,12 +118,7 @@ const sectionCard = (card: () => SectionCard, color: string, expanded: () => boo
         // Says the card opens and closes, as a section header's does; a card with no body has nothing to open.
         when(
           () => Boolean(card().body),
-          () =>
-            Image(() => (expanded() ? "chevron.down" : "chevron.right"))
-              .font(9)
-              .weight("semibold")
-              .color("tertiary")
-              .paddingTop(3),
+          () => chevron(expanded).paddingTop(3),
         ),
       ]),
       HStack({ spacing: 4 }, [
