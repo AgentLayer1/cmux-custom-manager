@@ -328,6 +328,24 @@ test("a closed card shows its summary, and opening it trades the summary for the
   expect(texts).not.toContain("It failed twice on main this week");
 });
 
+test("a card's chevron says whether it is open, and turns as it opens and closes", () => {
+  const host = mount(fixture, HOST);
+  host.tap("Agents");
+  const cardChevrons = () => {
+    const sections = host.images().filter((symbol) => symbol.startsWith("chevron."));
+    return { down: sections.filter((symbol) => symbol === "chevron.down").length, right: sections.filter((symbol) => symbol === "chevron.right").length };
+  };
+  host.tap("Find the flaky checkout test");
+  const opened = cardChevrons();
+  host.tap("Find the flaky checkout test");
+  expect(cardChevrons(), "closing the open card turns its chevron from down to right").toEqual({
+    down: opened.down - 1,
+    right: opened.right + 1
+  });
+  host.tap("Find the flaky checkout test");
+  expect(cardChevrons(), "and opening it turns it back").toEqual(opened);
+});
+
 test("a card opens and closes on its own tap, and its header folds the section", () => {
   const host = mount(fixture, HOST);
   host.tap("Agents");

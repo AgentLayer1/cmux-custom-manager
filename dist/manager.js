@@ -1,5 +1,5 @@
 /*
- * cmux Manager · v0.7.2 (1)
+ * cmux Manager · v0.7.3 (1)
  * Every coding agent in cmux, sorted by what needs you.
  *
  *   NEEDS YOU   waiting on input, or a finished turn you haven't looked at
@@ -211,7 +211,8 @@ var sectionCard = (card, color, expanded, onToggle) => VStack({ spacing: 4, alig
       Circle({ size: 6 }).fill(color).paddingTop(5),
       Text(() => card().title).font(13).weight("semibold").lineLimit(2).truncation("tail"),
       Spacer({ minLength: 4 }),
-      Text(() => card().span ?? "").font(10).monospaced().color("tertiary").fixedSize().paddingTop(2)
+      Text(() => card().span ?? "").font(10).monospaced().color("tertiary").fixedSize().paddingTop(2),
+      when(() => Boolean(card().body), () => Image(() => expanded() ? "chevron.down" : "chevron.right").font(9).weight("semibold").color("tertiary").paddingTop(3))
     ]),
     HStack({ spacing: 4 }, [
       ForEach({
