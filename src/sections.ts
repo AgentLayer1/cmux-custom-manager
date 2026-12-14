@@ -168,7 +168,6 @@ const sectionCard = (card: () => SectionCard, color: string, expanded: () => boo
     .paddingVertical(8)
     .cornerRadius(10)
     .background(() => `${color}${expanded() ? "1f" : CARD_TINT}`)
-    .hoverBackground("#7f7f7f26")
     .frame({ maxWidth: "infinity", alignment: "leading" });
 
 // A card the operator closed by hand stays closed until they open another.
@@ -192,10 +191,11 @@ const kindsOf = (cards: readonly SectionCard[]): FilterChoice[] =>
 
 const CLEAR: FilterChoice = { key: "clear", text: "Clear", color: "#7f7f7f", icon: "xmark" };
 
-// The runtime has no wrapping layout, so chips are packed into rows by an estimate of their width: about 6pt a character
-// at 10pt, and a chip's padding, icon and gap besides.
-const ROW_WIDTH = 240;
-const widthOf = (choice: FilterChoice) => (choice.text.length + String(choice.count ?? "").length) * 6 + 30;
+// The runtime has no wrapping layout and doesn't say how wide the sidebar is, so chips are packed into rows by an
+// estimate, measured in cmux's default sidebar: about 5.5pt a character at 10pt, 30pt of padding, icon and gap a chip,
+// and about 270pt across.
+const ROW_WIDTH = 266;
+const widthOf = (choice: FilterChoice) => (choice.text.length + String(choice.count ?? "").length) * 5.5 + 30;
 const rowsOf = (choices: readonly FilterChoice[]): FilterChoice[][] =>
   choices.reduce<FilterChoice[][]>((rows, choice) => {
     const last = rows.at(-1);

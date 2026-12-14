@@ -240,7 +240,7 @@ var sectionCard = (card, color, expanded, onToggle) => VStack({ spacing: 4, alig
     when(() => !expanded() && Boolean(card().summary), () => Text(() => card().summary ?? "").font(11).color("tertiary").lineLimit(2).truncation("tail").paddingLeading(14))
   ]).frame({ maxWidth: "infinity", alignment: "leading" }).cursor("pointer").onTap(onToggle),
   when(() => expanded() && Boolean(card().body), () => (card().body?.() ?? VStack([])).paddingLeading(14).paddingTop(2))
-]).paddingHorizontal(10).paddingVertical(8).cornerRadius(10).background(() => `${color}${expanded() ? "1f" : CARD_TINT}`).hoverBackground("#7f7f7f26").frame({ maxWidth: "infinity", alignment: "leading" });
+]).paddingHorizontal(10).paddingVertical(8).cornerRadius(10).background(() => `${color}${expanded() ? "1f" : CARD_TINT}`).frame({ maxWidth: "infinity", alignment: "leading" });
 var CLOSED = "";
 var kindOf = (card) => card.badges?.[0]?.text ?? "";
 var kindsOf = (cards) => Object.values(cards.reduce((kinds, card) => {
@@ -253,8 +253,8 @@ var kindsOf = (cards) => Object.values(cards.reduce((kinds, card) => {
   return { ...kinds, [first.text]: { ...choice, count: (choice.count ?? 0) + 1 } };
 }, {})).toSorted((left, right) => (right.count ?? 0) - (left.count ?? 0) || left.text.localeCompare(right.text));
 var CLEAR = { key: "clear", text: "Clear", color: "#7f7f7f", icon: "xmark" };
-var ROW_WIDTH = 240;
-var widthOf = (choice) => (choice.text.length + String(choice.count ?? "").length) * 6 + 30;
+var ROW_WIDTH = 266;
+var widthOf = (choice) => (choice.text.length + String(choice.count ?? "").length) * 5.5 + 30;
 var rowsOf = (choices) => choices.reduce((rows, choice) => {
   const last = rows.at(-1);
   const used = (last ?? []).reduce((sum, item) => sum + widthOf(item), 0);
