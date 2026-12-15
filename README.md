@@ -122,7 +122,7 @@ Take whichever level you need:
 | Import | Gives you |
 |---|---|
 | `cmux-custom-manager/model` | `agentCards` (every session as a card, placed in its section), `bySection`, `jump` to focus a session, and cmux's types |
-| `cmux-custom-manager/components` | `cardRow`, `subagentRow`, `sectionHeader` and `tally` (for a manager section by name, or a look of your own: label, colour, icon), `chip`, `searchField`, `badge` |
+| `cmux-custom-manager/components` | `cardRow`, `subagentRow`, `sectionHeader` and `tally` (for a manager section by name, or a look of your own: label, colour, icon), `chip`, `searchField`, `badge`, and `kindFilter(items, kindOf)`, a section's `filters` chips over a list of your own: it returns the items the chips leave (`shown`), the kinds picked (`active`) and the chip rows (`view`) |
 | `cmux-custom-manager/manager` | `manager()`, the whole panel, with its own search and filters each time it's mounted. `manager({ header })` draws your view (your tabs, say) in place of its icon and title, beside the tallies, `trailing` ends the row after them (a reload button, say), `sections` adds sections of your own above Needs you, `exclude` leaves out the sessions it returns true for (ones your sidebar shows elsewhere, say), `pages` tabs pages of your own after Sessions under the header (which keeps its tallies on every page), `page` picks the one to open on, `searchTrailing` builds buttons of your own at the end of the sessions search row, `searchPlaceholder` shortens its hint when they leave it narrow, and `shelves` are views of yours a button there swaps in for the sessions under the same search row (the button gets the switch) |
 | `cmux-custom-manager/sections` | The types for `sections`: `HostSection` and `SectionCard` |
 

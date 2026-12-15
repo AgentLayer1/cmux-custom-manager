@@ -1,4 +1,4 @@
-import { badge, CARD_TINT, chevron, type FilterChoice, filterChip, sectionHeader } from "./components.ts";
+import { badge, CARD_TINT, chevron, kindFilter, sectionHeader } from "./components.ts";
 
 export interface CardBadge {
   text: string;
@@ -173,69 +173,13 @@ const sectionCard = (card: () => SectionCard, color: string, expanded: () => boo
 // A card the operator closed by hand stays closed until they open another.
 const CLOSED = "";
 
-const kindOf = (card: SectionCard): string => card.badges?.[0]?.text ?? "";
-
-// The kinds among the cards, most cards first, so the same cards draw the same chips.
-const kindsOf = (cards: readonly SectionCard[]): FilterChoice[] =>
-  Object.values(
-    cards.reduce<Record<string, FilterChoice>>((kinds, card) => {
-      const first = card.badges?.[0];
-      if (!first) {
-        return kinds;
-      }
-      const seen = kinds[first.text];
-      const choice = seen ?? { key: `kind:${first.text}`, text: first.text, color: first.color, icon: first.icon ?? "", count: 0 };
-      return { ...kinds, [first.text]: { ...choice, count: (choice.count ?? 0) + 1 } };
-    }, {}),
-  ).toSorted((left, right) => (right.count ?? 0) - (left.count ?? 0) || left.text.localeCompare(right.text));
-
-const CLEAR: FilterChoice = { key: "clear", text: "Clear", color: "#7f7f7f", icon: "xmark" };
-
-// The runtime has no wrapping layout and doesn't say how wide the sidebar is, so chips are packed into rows by an
-// estimate, measured in cmux's default sidebar: about 5.5pt a character at 10pt, 30pt of padding, icon and gap a chip,
-// and about 270pt across.
-const ROW_WIDTH = 266;
-const widthOf = (choice: FilterChoice) => (choice.text.length + String(choice.count ?? "").length) * 5.5 + 30;
-const rowsOf = (choices: readonly FilterChoice[]): FilterChoice[][] =>
-  choices.reduce<FilterChoice[][]>((rows, choice) => {
-    const last = rows.at(-1);
-    const used = (last ?? []).reduce((sum, item) => sum + widthOf(item), 0);
-    return last && used + widthOf(choice) <= ROW_WIDTH ? [...rows.slice(0, -1), [...last, choice]] : [...rows, [choice]];
-  }, []);
-
 const cardList = (section: SectionHead & SectionCards, query: () => string) => {
   const matched = computed(() => {
     const tokens = tokensOf(query());
     return section.cards().filter((card) => matches(card, tokens));
   });
-  const kinds = computed(() => (section.filters ? kindsOf(matched()) : []));
-  const [kindsPicked, setKindsPicked] = signal<readonly string[]>([]);
-  // A kind picked that has since gone narrows nothing.
-  const active = computed(() => kindsPicked().filter((text) => kinds().some((kind) => kind.text === text)));
-  const shown = computed(() => {
-    const on = active();
-    return on.length ? matched().filter((card) => on.includes(kindOf(card))) : matched();
-  });
-  const toggle = (text: string) =>
-    setKindsPicked(active().includes(text) ? active().filter((item) => item !== text) : [...active(), text]);
-  const filterRows = computed(() => rowsOf(active().length ? [...kinds(), CLEAR] : kinds()));
-  const filterView = () =>
-    when(
-      () => kinds().length > 1,
-      () =>
-        VStack({ spacing: 4, alignment: "leading" }, [
-          ForEach({ items: () => filterRows().map((row, index) => ({ key: String(index), row })), key: (row) => row.key }, (row) =>
-            HStack({ spacing: 4 }, [
-              ForEach({ items: () => row().row, key: (choice) => choice.key }, (choice) =>
-                choice().key === CLEAR.key
-                  ? filterChip(choice, () => false, () => setKindsPicked([]))
-                  : filterChip(choice, () => active().includes(choice().text), () => toggle(choice().text)),
-              ),
-              Spacer({ minLength: 0 }),
-            ]),
-          ),
-        ]),
-    );
+  const kindOf = (card: SectionCard) => (section.filters ? card.badges?.[0] : undefined);
+  const { shown, view: filterView } = kindFilter(matched, kindOf);
   // null until the operator picks a card; then the key they picked, or CLOSED.
   const [picked, setPicked] = signal<string | null>(null);
   const openKey = computed(() => {

@@ -139,6 +139,72 @@ export const filterChip = (item: () => FilterChoice, picked: () => boolean, onTa
     .fixedSize("horizontal")
     .onTap(onTap);
 
+export interface FilterKind {
+  text: string;
+  color: string;
+  icon?: string;
+}
+
+// The kinds among the items, most items first, so the same items draw the same chips.
+const kindsOf = <Item>(items: readonly Item[], kindOf: (item: Item) => FilterKind | undefined): FilterChoice[] =>
+  Object.values(
+    items.reduce<Record<string, FilterChoice>>((kinds, item) => {
+      const kind = kindOf(item);
+      if (!kind) {
+        return kinds;
+      }
+      const choice = kinds[kind.text] ?? { key: `kind:${kind.text}`, text: kind.text, color: kind.color, icon: kind.icon ?? "", count: 0 };
+      return { ...kinds, [kind.text]: { ...choice, count: (choice.count ?? 0) + 1 } };
+    }, {}),
+  ).toSorted((left, right) => (right.count ?? 0) - (left.count ?? 0) || left.text.localeCompare(right.text));
+
+const CLEAR: FilterChoice = { key: "clear", text: "Clear", color: "#7f7f7f", icon: "xmark" };
+
+// The runtime has no wrapping layout and doesn't say how wide the sidebar is, so chips are packed into rows by an
+// estimate, measured in cmux's default sidebar: about 5.5pt a character at 10pt, 30pt of padding, icon and gap a chip,
+// and about 270pt across.
+const ROW_WIDTH = 266;
+const widthOf = (choice: FilterChoice) => (choice.text.length + String(choice.count ?? "").length) * 5.5 + 30;
+const rowsOf = (choices: readonly FilterChoice[]): FilterChoice[][] =>
+  choices.reduce<FilterChoice[][]>((rows, choice) => {
+    const last = rows.at(-1);
+    const used = (last ?? []).reduce((sum, item) => sum + widthOf(item), 0);
+    return last && used + widthOf(choice) <= ROW_WIDTH ? [...rows.slice(0, -1), [...last, choice]] : [...rows, [choice]];
+  }, []);
+
+/**
+ * A section's `filters` chips over any list: `shown` is what the picked kinds leave (an item with no kind only while
+ * none is picked), and `view` draws the chips while there are two kinds or more.
+ */
+export const kindFilter = <Item>(items: () => Item[], kindOf: (item: Item) => FilterKind | undefined) => {
+  const kinds = computed(() => kindsOf(items(), kindOf));
+  const [picked, setPicked] = signal<readonly string[]>([]);
+  // A kind picked that has since gone narrows nothing.
+  const active = computed(() => picked().filter((text) => kinds().some((kind) => kind.text === text)));
+  const shown = computed((): Item[] => {
+    const on = active();
+    return on.length ? items().filter((item) => on.includes(kindOf(item)?.text ?? "")) : items();
+  });
+  const toggle = (text: string) => setPicked(active().includes(text) ? active().filter((item) => item !== text) : [...active(), text]);
+  const rows = computed(() => rowsOf(active().length ? [...kinds(), CLEAR] : kinds()));
+  const view = () =>
+    ForEach({ items: () => (kinds().length > 1 ? ["shown"] : []), key: (name) => name }, () =>
+      VStack({ spacing: 4, alignment: "leading" }, [
+        ForEach({ items: () => rows().map((row, index) => ({ key: String(index), row })), key: (row) => row.key }, (row) =>
+          HStack({ spacing: 4 }, [
+            ForEach({ items: () => row().row, key: (choice) => choice.key }, (choice) =>
+              choice().key === CLEAR.key
+                ? filterChip(choice, () => false, () => setPicked([]))
+                : filterChip(choice, () => active().includes(choice().text), () => toggle(choice().text)),
+            ),
+            Spacer({ minLength: 0 }),
+          ]),
+        ),
+      ]),
+    );
+  return { shown, active, view };
+};
+
 export const chip = (label: Binding<string>, active: () => boolean, onTap: () => void) =>
   Text(label)
     .font(11)

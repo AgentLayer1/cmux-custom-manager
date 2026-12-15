@@ -1,5 +1,5 @@
 /*
- * cmux Manager · v0.7.5 (1)
+ * cmux Manager · v0.8.0 (1)
  * Every coding agent in cmux, sorted by what needs you.
  *
  *   NEEDS YOU   waiting on input, or a finished turn you haven't looked at
@@ -157,6 +157,40 @@ var filterChip = (item, picked, onTap) => HStack({ spacing: 3 }, [
     Text(() => String(item().count ?? "")).font(10).monospaced().color("tertiary")
   ]
 ]).paddingHorizontal(6).paddingVertical(2).background(() => `${item().color}${picked() ? "40" : "1a"}`).cornerRadius(5).hoverBackground(`${item().color}40`).cursor("pointer").fixedSize("horizontal").onTap(onTap);
+var kindsOf = (items, kindOf) => Object.values(items.reduce((kinds, item) => {
+  const kind = kindOf(item);
+  if (!kind) {
+    return kinds;
+  }
+  const choice = kinds[kind.text] ?? { key: `kind:${kind.text}`, text: kind.text, color: kind.color, icon: kind.icon ?? "", count: 0 };
+  return { ...kinds, [kind.text]: { ...choice, count: (choice.count ?? 0) + 1 } };
+}, {})).toSorted((left, right) => (right.count ?? 0) - (left.count ?? 0) || left.text.localeCompare(right.text));
+var CLEAR = { key: "clear", text: "Clear", color: "#7f7f7f", icon: "xmark" };
+var ROW_WIDTH = 266;
+var widthOf = (choice) => (choice.text.length + String(choice.count ?? "").length) * 5.5 + 30;
+var rowsOf = (choices) => choices.reduce((rows, choice) => {
+  const last = rows.at(-1);
+  const used = (last ?? []).reduce((sum, item) => sum + widthOf(item), 0);
+  return last && used + widthOf(choice) <= ROW_WIDTH ? [...rows.slice(0, -1), [...last, choice]] : [...rows, [choice]];
+}, []);
+var kindFilter = (items, kindOf) => {
+  const kinds = computed(() => kindsOf(items(), kindOf));
+  const [picked, setPicked] = signal([]);
+  const active = computed(() => picked().filter((text) => kinds().some((kind) => kind.text === text)));
+  const shown = computed(() => {
+    const on = active();
+    return on.length ? items().filter((item) => on.includes(kindOf(item)?.text ?? "")) : items();
+  });
+  const toggle = (text) => setPicked(active().includes(text) ? active().filter((item) => item !== text) : [...active(), text]);
+  const rows = computed(() => rowsOf(active().length ? [...kinds(), CLEAR] : kinds()));
+  const view = () => ForEach({ items: () => kinds().length > 1 ? ["shown"] : [], key: (name) => name }, () => VStack({ spacing: 4, alignment: "leading" }, [
+    ForEach({ items: () => rows().map((row, index) => ({ key: String(index), row })), key: (row) => row.key }, (row) => HStack({ spacing: 4 }, [
+      ForEach({ items: () => row().row, key: (choice) => choice.key }, (choice) => choice().key === CLEAR.key ? filterChip(choice, () => false, () => setPicked([])) : filterChip(choice, () => active().includes(choice().text), () => toggle(choice().text))),
+      Spacer({ minLength: 0 })
+    ]))
+  ]));
+  return { shown, active, view };
+};
 var chip = (label, active, onTap) => Text(label).font(11).weight("semibold").paddingHorizontal(8).paddingVertical(3).cornerRadius(6).color(() => active() ? "primary" : "tertiary").background(() => active() ? "#7f7f7f3d" : null).hoverBackground("#7f7f7f3d").cursor("pointer").fixedSize("horizontal").onTap(onTap);
 var searchField = (placeholder, onEdit) => HStack([
   HStack({ spacing: 6 }, [
@@ -242,44 +276,13 @@ var sectionCard = (card, color, expanded, onToggle) => VStack({ spacing: 4, alig
   when(() => expanded() && Boolean(card().body), () => (card().body?.() ?? VStack([])).paddingLeading(14).paddingTop(2))
 ]).paddingHorizontal(10).paddingVertical(8).cornerRadius(10).background(() => `${color}${expanded() ? "1f" : CARD_TINT}`).frame({ maxWidth: "infinity", alignment: "leading" });
 var CLOSED = "";
-var kindOf = (card) => card.badges?.[0]?.text ?? "";
-var kindsOf = (cards) => Object.values(cards.reduce((kinds, card) => {
-  const first = card.badges?.[0];
-  if (!first) {
-    return kinds;
-  }
-  const seen = kinds[first.text];
-  const choice = seen ?? { key: `kind:${first.text}`, text: first.text, color: first.color, icon: first.icon ?? "", count: 0 };
-  return { ...kinds, [first.text]: { ...choice, count: (choice.count ?? 0) + 1 } };
-}, {})).toSorted((left, right) => (right.count ?? 0) - (left.count ?? 0) || left.text.localeCompare(right.text));
-var CLEAR = { key: "clear", text: "Clear", color: "#7f7f7f", icon: "xmark" };
-var ROW_WIDTH = 266;
-var widthOf = (choice) => (choice.text.length + String(choice.count ?? "").length) * 5.5 + 30;
-var rowsOf = (choices) => choices.reduce((rows, choice) => {
-  const last = rows.at(-1);
-  const used = (last ?? []).reduce((sum, item) => sum + widthOf(item), 0);
-  return last && used + widthOf(choice) <= ROW_WIDTH ? [...rows.slice(0, -1), [...last, choice]] : [...rows, [choice]];
-}, []);
 var cardList = (section, query) => {
   const matched = computed(() => {
     const tokens = tokensOf(query());
     return section.cards().filter((card) => matches(card, tokens));
   });
-  const kinds = computed(() => section.filters ? kindsOf(matched()) : []);
-  const [kindsPicked, setKindsPicked] = signal([]);
-  const active = computed(() => kindsPicked().filter((text) => kinds().some((kind) => kind.text === text)));
-  const shown = computed(() => {
-    const on = active();
-    return on.length ? matched().filter((card) => on.includes(kindOf(card))) : matched();
-  });
-  const toggle = (text) => setKindsPicked(active().includes(text) ? active().filter((item) => item !== text) : [...active(), text]);
-  const filterRows = computed(() => rowsOf(active().length ? [...kinds(), CLEAR] : kinds()));
-  const filterView = () => when(() => kinds().length > 1, () => VStack({ spacing: 4, alignment: "leading" }, [
-    ForEach({ items: () => filterRows().map((row, index) => ({ key: String(index), row })), key: (row) => row.key }, (row) => HStack({ spacing: 4 }, [
-      ForEach({ items: () => row().row, key: (choice) => choice.key }, (choice) => choice().key === CLEAR.key ? filterChip(choice, () => false, () => setKindsPicked([])) : filterChip(choice, () => active().includes(choice().text), () => toggle(choice().text))),
-      Spacer({ minLength: 0 })
-    ]))
-  ]));
+  const kindOf = (card) => section.filters ? card.badges?.[0] : undefined;
+  const { shown, view: filterView } = kindFilter(matched, kindOf);
   const [picked, setPicked] = signal(null);
   const openKey = computed(() => {
     const list = shown();
