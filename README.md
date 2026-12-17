@@ -4,7 +4,7 @@
 
 **Every coding agent running in [cmux](https://cmux.com), sorted by what needs you.**
 
-[![Platform](https://img.shields.io/badge/platform-macOS-22D3EE?style=flat-square&logo=apple&logoColor=white)](#quick-start) [![cmux](https://img.shields.io/badge/cmux-0.65.2%2B-8B5CF6?style=flat-square)](https://cmux.com) [![License](https://img.shields.io/badge/license-MIT-10B981?style=flat-square)](./LICENSE) [![AgentLayer](https://img.shields.io/badge/by-AgentLayer-0B0B0F?style=flat-square)](https://agentlayer.one)
+[![Platform](https://img.shields.io/badge/platform-macOS-22D3EE?style=flat-square&logo=apple&logoColor=white)](#quick-start) [![cmux](https://img.shields.io/badge/cmux-0.65.x%20classic-8B5CF6?style=flat-square)](#quick-start) [![License](https://img.shields.io/badge/license-MIT-10B981?style=flat-square)](./LICENSE) [![AgentLayer](https://img.shields.io/badge/by-AgentLayer-0B0B0F?style=flat-square)](https://agentlayer.one)
 
 One file. No setup, no network, no background process. Part of [AgentLayer's workstation guide](https://agentlayer.one/docs/workstation/cmux#agent-dashboard).
 
@@ -52,7 +52,7 @@ Every Claude Code and Codex session across all your workspaces, one card each, s
 
 ## Quick start
 
-You need macOS and the [cmux](https://cmux.com) app, version 0.65.2 or newer, with Custom Sidebars turned on (they are by default). Agents show up once they run in cmux terminals with cmux's hooks (`cmux hooks setup`).
+You need macOS and the [cmux](https://cmux.com) app from 0.65.2 up to 2.0, with Custom Sidebars turned on (they are by default). cmux 2.0 replaced custom sidebars with an extensions platform, so the manager doesn't run there; [0.65.2.2](https://github.com/manaflow-ai/cmux/releases/tag/v0.65.2.2) is the latest release it runs on. Agents show up once they run in cmux terminals with cmux's hooks (`cmux hooks setup`).
 
 **1. Download the manager** into cmux's sidebar folder:
 
@@ -246,12 +246,12 @@ These come from the data cmux gives custom sidebars, not from the manager. Check
 
 | | Limit | cmux issue |
 |:---:|---|---|
-| 🟡 | **A finished session can stay in Running.** When Claude Code's Stop hook doesn't fire (an Esc interrupt, a timed-out hook), cmux's built-in sidebar settles the session but `agents[].status` keeps saying it's working. | [#39157](https://github.com/manaflow-ai/cmux/issues/39157) |
-| 🟡 | **`agents[].surfaceId` can't focus a tab.** The manager focuses through the hosting tab's `tabs[k].surfaceId` instead, so clicking a card works today. | [#39154](https://github.com/manaflow-ai/cmux/issues/39154) |
+| 🟡 | **A finished session can stay in Running.** When Claude Code's Stop hook doesn't fire (an Esc interrupt, a timed-out hook), cmux's built-in sidebar settles the session but `agents[].status` keeps saying it's working. A fix is in review. | [#39157](https://github.com/manaflow-ai/cmux/issues/39157) |
+| ✅ | **`agents[].surfaceId` can't focus a tab.** The manager focuses through the hosting tab's `tabs[k].surfaceId` instead, so clicking a card works today. | [#39154](https://github.com/manaflow-ai/cmux/issues/39154) |
 | ✅ | **No group chips in the right-hand panel.** cmux 0.65.2 doesn't pass workspace groups there; they show in the left sidebar and as a tab. | [#20281](https://github.com/manaflow-ai/cmux/issues/20281) |
 | ✅ | **Background subagents drop off when the turn ends**, even while they keep running. | [#20283](https://github.com/manaflow-ai/cmux/issues/20283) |
 
-🟡 open in cmux &nbsp;·&nbsp; ✅ fixed on cmux `main`, waiting for a release
+🟡 open in cmux &nbsp;·&nbsp; ✅ fixed on cmux `main`, waiting for a release. cmux 2.0 has no custom sidebars, so these fixes reach the manager only if a 0.65 release carries them.
 
 </details>
 
