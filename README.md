@@ -4,7 +4,7 @@
 
 **Every coding agent running in [cmux](https://cmux.com), sorted by what needs you.**
 
-[![Platform](https://img.shields.io/badge/platform-macOS-22D3EE?style=flat-square&logo=apple&logoColor=white)](#quick-start) [![cmux](https://img.shields.io/badge/cmux-0.65.x%20classic-8B5CF6?style=flat-square)](#quick-start) [![License](https://img.shields.io/badge/license-MIT-10B981?style=flat-square)](./LICENSE) [![AgentLayer](https://img.shields.io/badge/by-AgentLayer-0B0B0F?style=flat-square)](https://agentlayer.one)
+[![Platform](https://img.shields.io/badge/platform-macOS-22D3EE?style=flat-square&logo=apple&logoColor=white)](#quick-start) [![cmux](https://img.shields.io/badge/cmux-0.65.x%20classic-8B5CF6?style=flat-square)](#quick-start) [![License](https://img.shields.io/badge/license-MIT-10B981?style=flat-square)](./LICENSE) [![AgentLayer](https://img.shields.io/badge/by-AgentLayer-7740EF?style=flat-square)](https://agentlayer.one)
 
 One file. No setup, no network, no background process. Part of [AgentLayer's workstation guide](https://agentlayer.one/docs/workstation/cmux#agent-dashboard).
 
